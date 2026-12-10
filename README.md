@@ -1,57 +1,34 @@
-import streamlit as st
-import pandas as pd
+# Sistema de Estoque - ARIELO
 
-# CONFIGURAÇÃO INICIAL
-st.set_page_config(page_title="Sistema ARIELO")
-st.title("Sistema de Estoque - ARIELO")
+App em Streamlit para consultar o estoque por código de referência, usando uma planilha do Google Sheets como base de dados.
 
-# GESTÃO DE USUÁRIO
-if 'usuario' not in st.session_state:
-    st.session_state.usuario = ""
+## O que faz
 
-if not st.session_state.usuario:
-    nome = st.text_input("Por favor, digite seu nome:")
-    if nome:
-        st.session_state.usuario = nome
-        st.rerun()
-else:
-    st.write(f"Bem-vindo, {st.session_state.usuario}!")
+- Pede o nome do usuário na abertura
+- Lê a planilha do Google Sheets (exportada em XLSX)
+- Busca pelo **Cód. Referência**
+- Mostra a descrição do produto e o total disponível somando os lotes
+- Mostra os detalhes por lote: número do lote, data de produção, quantidade disponível e status
 
-    # LINK DA PLANILHA (O ID que você usou antes)
-    file_id = '1ltaHWxs36rhlT27kMuM6BWNOyTjLCH1Q'
-    url = f'https://docs.google.com/spreadsheets/d/{file_id}/export?format=xlsx'
+## Colunas esperadas na planilha
 
-    @st.cache_data
-    def carregar_dados(url_planilha):
-        # O skiprows=1 pula a primeira linha de título da sua planilha
-        return pd.read_excel(url_planilha, skiprows=1)
+- Cód. Referência
+- Descrição
+- Qtd. Disponível
+- Nº Lote
+- Dt. Produção
+- Status
 
-    try:
-        df = carregar_dados(url)
-        cod_busca = st.text_input("Qual o Cod. Referencia voce deseja consultar:").strip()
+A primeira linha da planilha é o título e é ignorada na leitura (`skiprows=1`).
 
-        if cod_busca:
-            # Converte a coluna para texto para evitar erro de busca
-            df['Cód. Referência'] = df['Cód. Referência'].astype(str)
-            resultado = df[df['Cód. Referência'] == cod_busca]
+## Como rodar
 
-            if resultado.empty:
-                st.error("Codigo nao cadastrado!!!")
-            else:
-                # Pega a primeira descrição e soma a quantidade disponível
-                descricao = resultado['Descrição'].iloc[0]
-                qtd_total = pd.to_numeric(resultado['Qtd. Disponível'], errors='coerce').sum()
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
 
-                st.success("Codigo encontrado!")
-                st.metric(label="Total Disponivel", value=f"{int(qtd_total)} unidades")
-                st.info(f"Produto: {descricao}")
-                
-                with st.expander("Ver detalhes por lote"):
-                    st.write(resultado[['Nº Lote', 'Dt. Produção', 'Qtd. Disponível', 'Status']])
+## Arquivos
 
-    except Exception as e:
-        st.error(f"Erro ao acessar a base de dados: {e}")
-
-    if st.button("Sair / Trocar Usuario"):
-        st.session_state.usuario = ""
-        st.rerun()
+- `streamlit_app.py` - app principal em Streamlit
+- `requirements.txt` - dependências (streamlit, pandas, openpyxl)
